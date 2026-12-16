@@ -160,10 +160,11 @@ using (var scope = app.Services.CreateScope())
 {
     var context = scope.ServiceProvider.GetRequiredService<SigeoDbContext>();
     var passwordService = scope.ServiceProvider.GetRequiredService<IPasswordService>();
-    // Los datos de demostración (clientes, ventas, pedidos) solo se siembran en desarrollo
+    // Los datos de demostración (clientes, ventas, pedidos) se siembran en desarrollo; en producción, solo con Sembrador__DatosEjemplo
     await DatabaseSeeder.SeedAsync(context, passwordService,
         datosDemostracion: app.Environment.IsDevelopment(),
-        claveInicial: builder.Configuration["Sembrador:ClaveInicial"]);
+        claveInicial: builder.Configuration["Sembrador:ClaveInicial"],
+        datosEjemplo: builder.Configuration.GetValue<bool>("Sembrador:DatosEjemplo"));
 }
 
 // Configure the HTTP request pipeline.

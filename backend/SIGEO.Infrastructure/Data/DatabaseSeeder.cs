@@ -87,7 +87,8 @@ public static partial class DatabaseSeeder
     /// desarrollo se propaga, para que el despliegue se detenga en vez de publicar una API sin tablas.
     /// </summary>
     public static async Task SeedAsync(
-        SigeoDbContext context, IPasswordService passwordService, bool datosDemostracion = false, string? claveInicial = null)
+        SigeoDbContext context, IPasswordService passwordService, bool datosDemostracion = false, string? claveInicial = null,
+        bool datosEjemplo = false)
     {
         try
         {
@@ -394,6 +395,10 @@ public static partial class DatabaseSeeder
             else
             {
                 await SembrarAdministradoraInicialAsync(context, passwordService, claveInicial);
+                if (datosEjemplo)
+                {
+                    await SembrarVendedorasDeEjemploAsync(context, passwordService, claveInicial);
+                }
             }
 
             // 6. Semilla de Productos de prueba solicitados
@@ -506,8 +511,9 @@ public static partial class DatabaseSeeder
             }
             await context.SaveChangesAsync();
 
-            // 13. Datos de demostración (clientes, recetas, ventas, cobros y pedidos): solo en desarrollo
-            if (datosDemostracion)
+            // 13. Datos de demostración (clientes, recetas, ventas, cobros y pedidos): en desarrollo
+            // y, en producción, solo si se pide con Sembrador__DatosEjemplo y aún no están cargados
+            if (datosDemostracion || (datosEjemplo && !await HayVentasDeDemostracionAsync(context)))
             {
                 await SembrarDemostracionAsync(context);
             }

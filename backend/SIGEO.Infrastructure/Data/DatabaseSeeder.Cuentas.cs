@@ -24,22 +24,38 @@ public static partial class DatabaseSeeder
     {
         if (await context.Usuarios.AnyAsync()) return;
 
-        if (string.IsNullOrWhiteSpace(claveInicial) || claveInicial.Length < LongitudMinimaClave
-            || claveInicial == ClavePrueba)
-        {
-            throw new InvalidOperationException(
-                "Defina la variable Sembrador__ClaveInicial con al menos 8 caracteres y distinta de la clave de prueba.");
-        }
-
         context.Usuarios.Add(new Usuario
         {
             IdUsuario = Guid.NewGuid(), IdRol = 1, IdSede = 1, NombreUsuario = "nsantos",
             Nombres = "Estela Noemi", Apellidos = "Santos Carrasco", Correo = "nsantos@opticaroma.pe",
-            ClaveHash = passwordService.HashPassword(claveInicial),
+            ClaveHash = passwordService.HashPassword(ValidarClaveInicial(claveInicial)),
             Estado = "ACTIVO", IntentosFallidos = 0, BloqueadoHasta = null, FechaRegistro = DateTime.UtcNow
         });
         await context.SaveChangesAsync();
     }
+
+    /// <summary>
+    /// Versión publicada para exponer el sistema: agrega las dos vendedoras de los documentos con la clave inicial,
+    /// nunca con la clave de prueba. Si una cuenta ya existe no se modifica.
+    /// </summary>
+    private static async Task SembrarVendedorasDeEjemploAsync(
+        SigeoDbContext context, IPasswordService passwordService, string? claveInicial)
+    {
+        if (await context.Usuarios.CountAsync(u => u.NombreUsuario == "lperez" || u.NombreUsuario == "vendedora1") == 2) return;
+
+        string hash = passwordService.HashPassword(ValidarClaveInicial(claveInicial));
+        await CrearUsuarioDemostracionAsync(context, hash, "lperez", Vendedora,
+            "Lidia Mónica", "Pérez Vásquez", "lperez@opticaroma.pe");
+        await CrearUsuarioDemostracionAsync(context, hash, "vendedora1",
+            Guid.Parse("33333333-3333-3333-3333-333333333333"), "Vendedora", "Demostración 1", "vendedora1@demo.sigeo");
+        await context.SaveChangesAsync();
+    }
+
+    private static string ValidarClaveInicial(string? clave) =>
+        string.IsNullOrWhiteSpace(clave) || clave.Length < LongitudMinimaClave || clave == ClavePrueba
+            ? throw new InvalidOperationException(
+                "Defina la variable Sembrador__ClaveInicial con al menos 8 caracteres y distinta de la clave de prueba.")
+            : clave;
 
     private static async Task SembrarCuentasDePruebaAsync(SigeoDbContext context, IPasswordService passwordService)
     {

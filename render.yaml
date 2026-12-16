@@ -33,6 +33,9 @@ services:
       # Clave de la administradora; solo se usa la primera vez, con la base vacía
       - key: Sembrador__ClaveInicial
         sync: false
+      # Vendedoras y ventas de ejemplo para la exposición; quitar antes de usarlo con clientes reales
+      - key: Sembrador__DatosEjemplo
+        value: "true"
       - key: INSTANCIA
         value: A
 
@@ -54,5 +57,8 @@ services:
       # Clave de la administradora; solo se usa la primera vez, con la base vacía
       - key: Sembrador__ClaveInicial
         sync: false
+      # Vendedoras y ventas de ejemplo para la exposición; quitar antes de usarlo con clientes reales
+      - key: Sembrador__DatosEjemplo
+        value: "true"
       - key: INSTANCIA
         value: B

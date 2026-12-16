@@ -4,7 +4,7 @@ using SIGEO.Domain.Entities;
 namespace SIGEO.Infrastructure.Data;
 
 /// <summary>
-/// Datos de demostración (solo en desarrollo), coherentes con el SRS:
+/// Datos de demostración (en desarrollo, o en producción con Sembrador__DatosEjemplo), coherentes con el SRS:
 /// - cada venta guarda la usuaria que la registró (RD-10, RF-18);
 /// - el saldo es el total menos los pagos registrados (RN-03, RF-14);
 /// - las lunas llevan su tipo y una receta del mismo cliente, que también usa su pedido (RF-05, RF-10, RN-12).
@@ -47,8 +47,18 @@ public static partial class DatabaseSeeder
         new("V-001860", "47002345", Vendedora, 7, null, 245m, "MONOFOCAL", 0m, 180m, 1, ("PED-000005", LabCentro, -3, "LISTO")),
     };
 
+    private static Task<bool> HayVentasDeDemostracionAsync(SigeoDbContext context)
+    {
+        var numeros = VentasDemo.Select(v => v.Numero).ToArray();
+        return context.Ventas.AnyAsync(v => numeros.Contains(v.NumeroVenta));
+    }
+
     private static async Task SembrarDemostracionAsync(SigeoDbContext context)
     {
+        // Las cuentas se buscan por su usuario: en producción la administradora no tiene un identificador fijo
+        var administradora = await context.Usuarios.Where(u => u.NombreUsuario == "nsantos").Select(u => u.IdUsuario).FirstAsync();
+        var vendedora = await context.Usuarios.Where(u => u.NombreUsuario == "lperez").Select(u => u.IdUsuario).FirstAsync();
+
         var recetas = new Dictionary<string, Prescripcion>();
         foreach (var c in ClientesDemo)
         {
@@ -60,7 +70,7 @@ public static partial class DatabaseSeeder
         var ahora = DateTime.UtcNow;
         for (int i = 0; i < VentasDemo.Length; i++)
         {
-            var d = VentasDemo[i];
+            var d = VentasDemo[i] with { Usuario = VentasDemo[i].Usuario == Administradora ? administradora : vendedora };
             var receta = recetas[d.Dni];
             var venta = await context.Ventas.Include(v => v.Detalles).Include(v => v.Pagos)
                             .FirstOrDefaultAsync(v => v.NumeroVenta == d.Numero)
