@@ -1,0 +1,92 @@
+.reporte-marca-papel, .reporte-aviso-papel { display: none; }
+
+@media print {
+  @page reporte-comercial {
+    size: A4 portrait;
+    margin: 15mm;
+    @bottom-right { content: counter(page) " / " counter(pages); color: #45576d; font: 8pt Arial, sans-serif; }
+  }
+  @page reporte-cuentas {
+    size: A4 landscape;
+    margin: 15mm;
+    @bottom-right { content: counter(page) " / " counter(pages); color: #45576d; font: 8pt Arial, sans-serif; }
+  }
+
+  /* Sólo sobreviven el reporte y sus antecesores: ni barras fijas ni diálogos. */
+  body:has(.reportes-pagina) :not(:has(.reportes-pagina), .reportes-pagina, .reportes-pagina *) {
+    display: none !important;
+  }
+  :is(html, body, body *):has(.reportes-pagina), .reportes-pagina {
+    page: reporte-comercial;
+    display: block !important;
+    position: static !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    width: auto !important;
+    max-width: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: white !important;
+    color-scheme: light;
+  }
+  :is(html, body, body *):has(.reportes-pagina[data-tipo="saldos-pendientes"]),
+  .reportes-pagina[data-tipo="saldos-pendientes"] { page: reporte-cuentas; }
+
+  .reportes-pagina > :not(.reporte-documento, .reporte-aviso-papel),
+  .reportes-pagina .reporte-solo-pantalla { display: none !important; }
+  .reporte-aviso-papel { display: block; font: 11pt Arial, sans-serif; color: #172642; }
+  .reportes-pagina .reporte-documento {
+    display: block; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none;
+    background: white; color: #15233b; font: 10pt/1.35 Arial, sans-serif;
+  }
+  .reporte-documento .reporte-encabezado {
+    display: block; padding: 0 0 4mm; margin: 0 0 5mm;
+    border-bottom: 1pt solid #243f72; break-inside: avoid; break-after: avoid;
+  }
+  .reporte-marca-papel {
+    display: flex; align-items: center; gap: 3mm; margin: 0 0 5mm;
+    color: #19345f; font-size: 11pt; font-weight: 700;
+  }
+  .reporte-marca-papel svg { width: 15mm; height: auto; }
+  .reporte-marca-papel small { display: block; font-size: 8pt; font-weight: 400; }
+  .reporte-encabezado h2 { font: bold 18pt/1.15 Arial, sans-serif; color: #102b52; margin: 0; }
+  .reporte-encabezado .reporte-periodo { margin-top: 2mm; color: #34465e; font-size: 9.5pt; }
+  .reporte-documento .reporte-indicadores {
+    display: flex; gap: 3mm; margin: 0 0 5mm; break-inside: avoid; break-after: avoid;
+  }
+  .reporte-documento .reporte-resumen {
+    flex: 1; min-width: 0; margin: 0; padding: 3mm; border: .6pt solid #b8c6d8;
+    border-radius: 2mm; background: white; break-inside: avoid;
+  }
+  .reporte-documento > .reporte-resumen { margin-bottom: 5mm; break-after: avoid; }
+  .reporte-resumen > span { display: block; color: #34465e; font-size: 8.5pt; line-height: 1.35; }
+  .reporte-resumen > span:nth-child(2) { font-size: 13pt; font-weight: 700; color: #102b52; margin: 1mm 0; overflow-wrap: anywhere; }
+
+  .reporte-documento .reporte-tabla { display: block; overflow: visible; border: 0; border-radius: 0; margin: 0; }
+  .reporte-tabla table { width: 100%; min-width: 0; border-collapse: collapse; font-size: 9pt; }
+  .reporte-tabla thead { display: table-header-group; background: #edf2f8; color: #19345f; }
+  .reporte-tabla tbody { display: table-row-group; }
+  .reporte-tabla tr { break-inside: avoid; page-break-inside: avoid; }
+  .reporte-tabla :is(th, td) {
+    padding: 2.4mm 2mm; color: #15233b; border-bottom: .5pt solid #c9d3df;
+    vertical-align: top; overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
+  }
+  .reporte-tabla th { font-size: 8pt; border-top: .7pt solid #657b96; border-bottom: .7pt solid #657b96; }
+  .reportes-pagina[data-tipo="saldos-pendientes"] :is(td,th):nth-last-child(-n+2),
+  .reportes-pagina[data-tipo="recaudacion-medios"] :is(td,th):last-child,
+  .reportes-pagina[data-tipo="pedidos-laboratorio"] :is(td,th):last-child { text-align: right; }
+  .reporte-tabla td[colspan] { text-align: center !important; }
+
+  /* Gráficos: las barras son fondos de color, que el navegador omite al imprimir si no se pide */
+  .reporte-documento .grafico-barras {
+    margin: 4mm 0 6mm; break-inside: avoid; /* el margen superior deja ver el rótulo más alto de la escala */
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .reporte-documento .grafico-barras * {
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .reporte-documento .grafico-barras button { background: transparent !important; box-shadow: none !important; }
+  .reporte-documento h3 { break-after: avoid; margin: 0 0 2mm; font: bold 11pt Arial, sans-serif; color: #102b52; }
+}

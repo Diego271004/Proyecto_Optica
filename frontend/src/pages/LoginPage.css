@@ -1,0 +1,102 @@
+#clave::-ms-reveal,
+#clave::-ms-clear {
+  display: none;
+}
+
+.login-escena {
+  --margen: clamp(1.5rem, 4vw, 4.5rem);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: clamp(7.5rem, 19svh, 11rem);
+  padding: 1rem var(--margen);
+  background: #16263c url('../assets/optica-interior.webp') 65% 46% / cover no-repeat;
+  color: #edf2f8;
+}
+
+.login-escena::before,
+.login-particulas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.login-escena::before {
+  content: '';
+  z-index: -2;
+  background: radial-gradient(ellipse 14rem 11rem at 2.8rem 50%, rgb(237 242 248 / .82), transparent 78%);
+}
+
+.login-particulas { z-index: -1; }
+.login-marca {
+  display: inline-flex;
+  padding: .4rem;
+  border-radius: .3rem;
+}
+.login-marca:focus-visible {
+  outline: 3px solid #edf2f8;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 7px #15294b;
+}
+
+@media (max-width: 599px) {
+  .login-escena { background-image: url('../assets/optica-interior-movil.webp'); }
+}
+@media (min-width: 600px) and (max-width: 1023px) {
+  .login-escena { background-position: 64% 45%; }
+}
+@media (min-width: 1024px) {
+  .login-escena {
+    justify-content: flex-start;
+    padding: var(--margen);
+    background-position: 80% 50%;
+  }
+  .login-escena::before {
+    background:
+      linear-gradient(to top, rgb(7 18 38 / .97) 0%, rgb(10 24 47 / .92) 19%, rgb(10 25 46 / .75) 37%, transparent 64%),
+      radial-gradient(ellipse 13rem 10rem at calc(var(--margen) + 2.7rem) calc(var(--margen) + 2rem), rgb(237 242 248 / .72), transparent 84%);
+  }
+  .login-presentacion {
+    margin-top: auto;
+    padding-top: 5rem;
+    text-align: left;
+  }
+  .login-presentacion::before {
+    content: '';
+    display: block;
+    width: 2.5rem;
+    height: 2px;
+    margin-bottom: 1.1rem;
+    background: #879ecd;
+  }
+  .login-presentacion h1 {
+    max-width: 17ch;
+    color: #fff;
+    font-size: clamp(2rem, 2.9vw, 3.25rem);
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -.035em;
+    text-wrap: balance;
+  }
+  .login-presentacion p {
+    max-width: 45ch;
+    margin-top: 1rem;
+    line-height: 1.6;
+  }
+  .login-horario {
+    align-self: stretch;
+    margin-top: 2.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid rgb(237 242 248 / .28);
+    font-size: .75rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+}
+

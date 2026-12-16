@@ -1,0 +1,253 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face { font-family: 'Roma UI'; src: url('/fuentes/space-grotesk-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Roma UI'; src: url('/fuentes/space-grotesk-latin-500-normal.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Roma UI'; src: url('/fuentes/space-grotesk-latin-600-normal.woff2') format('woff2'); font-weight: 600 800; font-display: swap; }
+
+/* Paleta de Ópticas Roma: fondo claro, azul óptico para acciones, turquesa (claridad visual) como acento y coral para avisos cálidos.
+   Los tripletes permiten aplicar opacidad desde Tailwind. */
+:root {
+  --page: 243 247 250;
+  --surface: 255 255 255;
+  --surface2: 240 246 250;
+  --ink: 14 31 61;
+  --muted: 64 84 112;
+  --subtle: 79 99 133;
+  --line: 208 221 232;
+  --field: 115 133 161;
+  --brand: 29 78 216;
+  --brand-hover: 30 64 175;
+  --brand-solid: 29 78 216;
+  --brand-solid-hover: 30 64 175;
+  --on-brand: 255 255 255;
+  --brand-fixed: 9 40 74;
+  --brand-fixed-2: 14 72 104;
+  --tint: 235 244 255;
+  --tint-2: 214 232 255;
+  --tint-line: 191 216 255;
+  --brand-ink: 30 58 138;
+  --danger: 179 38 30;
+  --danger-bg: 253 236 234;
+  --danger-line: 245 194 192;
+  --danger-solid: 179 38 30;
+  --danger-solid-hover: 140 29 24;
+  --ok: 11 107 58;
+  --ok-bg: 230 244 236;
+  --ok-line: 163 217 184;
+  --ok-solid: 4 120 87;
+  --ok-solid-hover: 6 95 70;
+  --warn: 138 75 0;
+  --warn-bg: 255 244 224;
+  --warn-line: 245 212 145;
+  --violet-ink: 107 33 168;
+  --violet-bg: 240 232 255;
+  --gray-50: 249 250 251;
+  --gray-100: 243 244 246;
+  --gray-200: 229 231 235;
+  --gray-300: 209 213 219;
+  --gray-400: 156 163 175;
+  --gray-500: 107 114 128;
+  --gray-600: 75 85 99;
+  --gray-700: 55 65 81;
+  --gray-800: 31 41 55;
+  --gray-900: 17 24 39;
+  --tam-base: 100%;
+  color-scheme: light;
+  --accent: 13 148 136;
+  --accent-ink: 15 118 110;
+  --accent-bg: 215 247 239;
+  --accent-line: 153 226 208;
+  --coral: 234 88 12;
+  --coral-ink: 194 65 12;
+  --coral-bg: 255 237 224;
+  --sky-ink: 3 105 161;
+  --sky-bg: 224 242 254;
+  --accent-solid: 15 118 110;
+  --accent-solid-hover: 17 94 89;
+  --on-accent: 255 255 255;
+}
+
+html.dark {
+  --page: 17 29 48;
+  --surface: 26 42 67;
+  --surface2: 33 52 80;
+  --ink: 237 242 248;
+  --muted: 200 213 234;
+  --subtle: 166 182 210;
+  --line: 58 79 110;
+  --field: 140 156 186;
+  --brand: 125 172 255;
+  --brand-hover: 160 195 255;
+  --brand-solid: 110 160 255;
+  --brand-solid-hover: 150 188 255;
+  --on-brand: 14 21 35;
+  --brand-fixed: 18 40 70;
+  --brand-fixed-2: 20 82 108;
+  --tint: 35 60 98;
+  --tint-2: 44 74 120;
+  --tint-line: 72 110 170;
+  --brand-ink: 187 208 255;
+  --danger: 255 138 128;
+  --danger-bg: 72 34 40;
+  --danger-line: 122 56 62;
+  --danger-solid: 179 38 30;
+  --danger-solid-hover: 140 29 24;
+  --ok: 111 211 154;
+  --ok-bg: 24 62 44;
+  --ok-line: 52 110 78;
+  --ok-solid: 4 120 87;
+  --ok-solid-hover: 6 95 70;
+  --warn: 245 194 107;
+  --warn-bg: 70 56 24;
+  --warn-line: 122 96 38;
+  --violet-ink: 212 194 255;
+  --violet-bg: 54 42 92;
+  --gray-50: 31 48 74;
+  --gray-100: 36 55 83;
+  --gray-200: 58 79 110;
+  --gray-300: 78 99 130;
+  --gray-400: 133 147 175;
+  --gray-500: 152 165 192;
+  --gray-600: 169 182 207;
+  --gray-700: 199 209 230;
+  --gray-800: 220 228 243;
+  --gray-900: 232 238 249;
+  color-scheme: dark;
+  --accent: 45 212 191;
+  --accent-ink: 94 234 212;
+  --accent-bg: 20 72 70;
+  --accent-line: 40 120 110;
+  --coral: 251 146 60;
+  --coral-ink: 253 186 116;
+  --coral-bg: 80 44 24;
+  --sky-ink: 125 211 252;
+  --sky-bg: 18 60 90;
+  --accent-solid: 45 212 191;
+  --accent-solid-hover: 94 234 212;
+  --on-accent: 4 47 46;
+}
+
+/* Texto grande: Tailwind usa rem, así que escalar la base agranda toda la interfaz. */
+html {
+  font-size: var(--tam-base);
+}
+html[data-texto="grande"] {
+  --tam-base: 125%;
+}
+html[data-texto="reducido"] {
+  --tam-base: 87.5%;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  background-color: rgb(var(--page));
+  color: rgb(var(--ink));
+}
+
+.sigeo-ui, .sigeo-ui .font-sans { font-family: 'Roma UI', 'Segoe UI', sans-serif; }
+.sigeo-ui :is(h1,h2) { letter-spacing: -.025em; }
+.sigeo-icono { display: inline-block; width: 1.15em; height: 1.15em; min-width: .95rem; min-height: .95rem; vertical-align: -.15em; flex-shrink: 0; stroke-width: 1.7; }
+.sigeo-etiqueta { font-size: .7rem; font-weight: 600; letter-spacing: .13em; text-transform: uppercase; color: rgb(var(--muted)); }
+.sigeo-cabecera {
+  position: sticky; top: 0; z-index: 40; display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: .4rem 1rem; min-height: 4.25rem; padding: .35rem clamp(.75rem, 2vw, 2rem);
+  background: linear-gradient(100deg, rgb(var(--brand-fixed)) 0%, rgb(var(--brand-fixed)) 45%, rgb(var(--brand-fixed-2)) 100%);
+  color: #edf2f8; border-bottom: 3px solid rgb(var(--accent));
+}
+.sigeo-marca { display: inline-flex; align-items: center; gap: .8rem; text-align: left; }
+/* La cabecera siempre es oscura: el logo (azul marino) va sobre una placa blanca para verse en cualquier tema. */
+.sigeo-marca .roma-logo-marca { width: auto; height: 2.75rem; padding: .15rem .4rem; background: #fff; border-radius: .6rem; box-shadow: 0 1px 3px rgb(0 0 0 / .25); }
+.sigeo-marca-texto { display: grid; padding-left: .8rem; border-left: 1px solid rgb(135 158 205 / .45); }
+.sigeo-marca-texto strong { color: #edf2f8; font-size: 1rem; letter-spacing: .1em; }
+.sigeo-marca-texto small { color: #b8c8e5; font-size: .7rem; }
+.sigeo-cabecera button:not(.sigeo-marca) { border-radius: 999px; min-height: 40px; }
+.sigeo-cabecera button[aria-label] { min-width: 40px; }
+.sigeo-bienvenida {
+  background: radial-gradient(circle at 18% 120%, rgb(45 212 191 / .22), transparent 45%),
+              linear-gradient(100deg, #0a2a52 0%, #0b4a78 30%, #0e6f86 50%, #0a3552 68%, #04131f 82%);
+  box-shadow: 0 .5rem 1.5rem rgb(8 26 64 / .18);
+  min-height: 12.5rem;
+}
+html.dark .sigeo-bienvenida { box-shadow: 0 0 0 1px rgb(94 234 212 / .18), 0 .5rem 1.5rem rgb(0 0 0 / .35); }
+/* Foto decorativa a la derecha: se funde con el fondo para que el texto siempre se lea. */
+.sigeo-bienvenida-foto {
+  position: absolute; inset: 0 0 0 auto; height: 100%; width: auto; max-width: 62%; object-fit: cover; object-position: right center;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 45%); mask-image: linear-gradient(to right, transparent 0%, #000 45%);
+  pointer-events: none;
+}
+@media (max-width: 767px) { .sigeo-bienvenida-foto { opacity: .35; width: 100%; } }
+.login-tarjeta { border-radius: 1.4rem; box-shadow: 0 .5rem 2rem rgb(11 29 67 / .055); }
+.sigeo-ui :is(.sigeo-accion,button.rounded,button.rounded-md,button.rounded-lg) {
+  border-radius: 999px; font-weight: 500; box-shadow: none;
+  transition: background-color .17s, color .17s, border-color .17s;
+}
+.sigeo-ui button.sigeo-accion { border-radius: 999px; min-height: 2.5rem; cursor: pointer; }
+.sigeo-ui .sigeo-accion:disabled { cursor: not-allowed; }
+.sigeo-ui button.border-field:not(:disabled) { border-color: rgb(var(--line)); }
+.sigeo-ui button.border-field:hover:not(:disabled) { border-color: rgb(var(--field)); }
+.sigeo-ui aside nav button { border-radius: .8rem; }
+.sigeo-ui aside nav button[aria-current="page"] { box-shadow: inset 3px 0 0 rgb(var(--accent)), inset 0 0 0 1px rgb(var(--tint-line)); }
+.sigeo-ui :is(a,button):focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.sigeo-ui button:is(.bg-brand-solid,.bg-ok-solid,.bg-danger-solid):focus-visible { outline-color: rgb(var(--brand)); }
+.sigeo-ui button:disabled { transform: none; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .sigeo-marca .roma-logo-marca { transition: transform .22s ease-out; }
+  .sigeo-marca:hover .roma-logo-marca { transform: scale(1.06); }
+}
+@media (max-width: 1023px) {
+  .sigeo-tienda aside { width: 100%; min-height: auto; padding: .35rem .75rem; border: 0; border-bottom: 1px solid rgb(var(--line)); }
+  .sigeo-tienda aside > div:first-child > p { display: none; }
+  .sigeo-tienda aside nav { display: flex; overflow-x: auto; gap: .25rem; padding: .25rem; }
+  .sigeo-tienda aside nav button { flex: none; width: auto; margin: 0; font-size: .8rem; }
+  .sigeo-tienda aside nav .font-mono { display: none; }
+  .sigeo-tienda .sigeo-ayuda { display: flex; align-items: center; justify-content: flex-end; border: 0; padding: .15rem .4rem; }
+  .sigeo-tienda .sigeo-ayuda p { display: none; }
+}
+@media (max-width: 639px) {
+  .sigeo-marca-texto small { display: none; }
+  .sigeo-cabecera { gap: .3rem .6rem; }
+  .sigeo-marca { gap: .45rem; }
+  .sigeo-marca-texto { padding-left: .45rem; }
+  .sigeo-marca .roma-logo-marca { height: 2.3rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sigeo-ui button, .sigeo-ui button svg, .sigeo-ui .animate-bounce, .sigeo-ui .animate-pulse { animation: none; transition: none; }
+}
+
+/* Campos nativos: toman la superficie y el texto del tema (sin esto, en modo oscuro
+   los controles sin clase de fondo mostrarían el color por defecto del navegador). */
+@layer base {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+  select,
+  textarea {
+    background-color: rgb(var(--surface));
+    color: rgb(var(--ink));
+  }
+  ::placeholder {
+    color: rgb(var(--subtle));
+    opacity: 1;
+  }
+}
+
+/* ---- Accesibilidad (panel ♿ de la cabecera) ---- */
+/* Enlace «Saltar al contenido»: invisible hasta que se llega con Tab. */
+.sigeo-saltar {
+  position: absolute; left: 1rem; top: -4rem; z-index: 200; padding: .7rem 1.1rem; border-radius: .75rem;
+  background: rgb(var(--accent-solid)); color: rgb(var(--on-accent)); font-weight: 600; transition: top .15s;
+}
+.sigeo-saltar:focus { top: .75rem; outline: 3px solid #fff; outline-offset: 2px; }
+/* Dentro del panel los botones son filas, no píldoras de la cabecera. */
+.sigeo-cabecera .sigeo-panel-acc section button { border-radius: .75rem; min-height: 0; }
+/* Cursor grande: flecha de 40 px negra con borde blanco, visible sobre fondos claros y oscuros. */
+html[data-cursor-grande], html[data-cursor-grande] * {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 24 24'%3E%3Cpath d='M4 2l15 11-6.5 1.2 3.8 7.3-2.9 1.5-3.8-7.4L4 20z' fill='%23000' stroke='%23fff' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") 6 3, auto !important;
+}
+/* Reducir animaciones: corta transiciones y efectos (además de lo que pida el sistema operativo). */
+html[data-reducir-movimiento] *, html[data-reducir-movimiento] *::before, html[data-reducir-movimiento] *::after {
+  animation-duration: .001ms !important; animation-iteration-count: 1 !important;
+  transition-duration: .001ms !important; scroll-behavior: auto !important;
+}

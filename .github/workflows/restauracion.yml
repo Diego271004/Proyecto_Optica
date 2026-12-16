@@ -1,0 +1,135 @@
+name: Restaurar respaldo
+
+# CUS-14 pasos 4 y 5: ante un fallo grave o un incidente, el equipo de soporte técnico elige el respaldo,
+# lo restaura, verifica que la información esté completa y el sistema vuelve a operar.
+# Se ejecuta a mano: GitHub > Actions > «Restaurar respaldo» > Run workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      respaldo:
+        description: 'Respaldo a restaurar: «ultimo» (el último válido) o el número de ejecución del respaldo diario'
+        required: true
+        default: ultimo
+      confirmacion:
+        description: 'Escriba RESTAURAR para confirmar: la base actual se reemplaza por la del respaldo'
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  # Cuenta las filas de todas las tablas del esquema public (los nombres salen del catálogo de PostgreSQL)
+  CONTEO_SQL: >-
+    SELECT coalesce(string_agg(tablename || '=' || (xpath('/row/c/text()', query_to_xml(format('SELECT count(*) AS c FROM public.%I', tablename), false, true, '')))[1]::text, '; ' ORDER BY tablename), '')
+    FROM pg_tables WHERE schemaname = 'public'
+
+jobs:
+  restaurar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirmar la restauración
+        env:
+          CONFIRMACION: ${{ inputs.confirmacion }}
+        run: |
+          set -euo pipefail
+          if [ "$CONFIRMACION" != "RESTAURAR" ]; then
+            echo "No se confirmó la restauración: escriba RESTAURAR." >&2
+            exit 1
+          fi
+          echo "inicio=$(date -u +%s)" >> "$GITHUB_ENV"
+
+      - name: Instalar PostgreSQL 16
+        run: |
+          set -euo pipefail
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-16
+
+      # Paso 4: el último respaldo válido; si está dañado (no se descifra o no se puede leer), el anterior
+      - name: Elegir el respaldo válido
+        id: elegido
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PEDIDO: ${{ inputs.respaldo }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          candidatos="$(gh run list --repo "$REPO" --workflow respaldo.yml --status success --limit 7 --json databaseId --jq '.[].databaseId')"
+          if [ "$PEDIDO" != "ultimo" ]; then
+            # El pedido va primero; si está dañado se sigue con los anteriores a él
+            candidatos="$(printf '%s\n' "$PEDIDO"; printf '%s\n' "$candidatos" | awk -v p="$PEDIDO" 'f; $0 == p {f = 1}')"
+          fi
+          for id in $candidatos; do
+            rm -rf respaldo && mkdir respaldo
+            gh run download "$id" --repo "$REPO" --dir respaldo || { echo "Respaldo $id: no se pudo descargar"; continue; }
+            archivo="$(find respaldo -type f -name '*.dump.gpg' -print -quit)"
+            if [ -z "$archivo" ]; then echo "Respaldo $id: sin archivo"; continue; fi
+            if printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --decrypt --passphrase-fd 0 --output respaldo.dump "$archivo" \
+               && pg_restore --list respaldo.dump > /dev/null; then
+              echo "id=$id" >> "$GITHUB_OUTPUT"
+              echo "archivo=$(basename "$archivo")" >> "$GITHUB_OUTPUT"
+              echo "Se usará el respaldo $(basename "$archivo")"
+              exit 0
+            fi
+            echo "Respaldo $id dañado: se prueba el anterior"
+          done
+          echo "No hay un respaldo válido para restaurar" >&2
+          exit 1
+
+      # Antes de tocar la base de producción se comprueba que el respaldo se restaura completo
+      - name: Probar la restauración en la base del simulacro
+        id: prueba
+        env:
+          SIMULACRO_DATABASE_URL: ${{ secrets.SIMULACRO_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          pg_restore --dbname="$SIMULACRO_DATABASE_URL" --clean --if-exists --no-owner --no-acl --exit-on-error respaldo.dump
+          conteo="$(psql "$SIMULACRO_DATABASE_URL" -v ON_ERROR_STOP=1 -Atc "$CONTEO_SQL")"
+          test -n "$conteo"
+          echo "conteo=$conteo" >> "$GITHUB_OUTPUT"
+
+      # Paso 5: en una sola transacción; si algo falla, la base queda como estaba
+      - name: Restaurar la base de datos
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: pg_restore --dbname="$DATABASE_URL" --clean --if-exists --no-owner --no-acl --single-transaction --exit-on-error respaldo.dump
+
+      - name: Verificar que la información esté completa y registrar
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          ESPERADO: ${{ steps.prueba.outputs.conteo }}
+          ARCHIVO: ${{ steps.elegido.outputs.archivo }}
+        run: |
+          set -euo pipefail
+          actual="$(psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -Atc "$CONTEO_SQL")"
+          if [ "$actual" != "$ESPERADO" ]; then
+            echo "La base restaurada no coincide con el respaldo" >&2
+            echo "Esperado: $ESPERADO" >&2
+            echo "Obtenido: $actual" >&2
+            exit 1
+          fi
+          tablas="$(printf '%s' "$actual" | tr ';' '\n' | grep -c '=')"
+          minutos=$(( ($(date -u +%s) - inicio) / 60 ))
+          detalle="Restauración completa: ${tablas} tablas iguales al respaldo en ${minutos} min. El sistema vuelve a operar con esta información."
+          if [ "$minutos" -ge 240 ]; then
+            detalle="${detalle} Superó las 4 horas: registre las ventas del cuaderno de contingencia."
+          fi
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -v archivo="$ARCHIVO" -v detalle="$detalle" <<'SQL'
+          INSERT INTO registro_respaldo (tipo, resultado, archivo, detalle) VALUES ('RESTAURACION', 'EXITO', :'archivo', :'detalle');
+          SQL
+          echo "$detalle"
+
+      - name: Registrar fallo
+        if: failure()
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          ARCHIVO: ${{ steps.elegido.outputs.archivo }}
+        run: |
+          detalle="La restauración no se completó; la base de datos no se modificó o quedó como antes del intento. Revise el registro en GitHub Actions."
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -v archivo="${ARCHIVO:-}" -v detalle="$detalle" <<'SQL'
+          INSERT INTO registro_respaldo (tipo, resultado, archivo, detalle) VALUES ('RESTAURACION', 'FALLO', NULLIF(:'archivo', ''), :'detalle');
+          SQL

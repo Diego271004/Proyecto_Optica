@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="/logo-opticas-roma.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0636B2" />
+    <meta
+      name="description"
+      content="Ópticas Roma: más de 37 años brindando los mejores servicios de Óptica, Optometría y Oftalmología en Huancayo. Visítanos en Jirón Lima 358, Edificio Murakami."
+    />
+    <title>Ópticas Roma · Una nueva forma de ver</title>
+    <!-- Tipografías institucionales autoalojadas (subconjunto latin). -->
+    <link
+      rel="preload"
+      href="/fuentes/space-grotesk-latin-400-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fuentes/oswald-latin-500-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <!-- Three.js se carga desde CDN cuando la sección de la laptop se acerca al viewport.
+         La versión queda fijada aquí y no se duplica en otro archivo. -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"
+        }
+      }
+    </script>
+    <script>
+      /* Aplica la preferencia visual antes de pintar (evita el destello claro). Misma lógica que src/utils/ajustesVisuales.js */
+      (function () {
+        try {
+          var m = localStorage.getItem('sigeo_modo');
+          var t = localStorage.getItem('sigeo_texto');
+          var oscuro = m === 'oscuro' || (m !== 'claro' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (oscuro) document.documentElement.classList.add('dark');
+          if (t === 'grande' || t === 'reducido') document.documentElement.dataset.texto = t;
+          localStorage.removeItem('sigeo_contraste');
+        } catch (e) { /* almacenamiento no disponible */ }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

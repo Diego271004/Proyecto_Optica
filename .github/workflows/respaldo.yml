@@ -1,0 +1,76 @@
+name: Respaldo diario
+
+# 04:30 UTC = 23:30 en Lima, fuera del horario de atención (HU-19, RNF-02)
+on:
+  schedule:
+    - cron: '30 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  respaldo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Instalar PostgreSQL 16
+        run: |
+          set -euo pipefail
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-16
+
+      - name: Crear y cifrar respaldo
+        id: respaldo
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          nombre="sigeo-respaldo-$(date -u +%Y%m%d-%H%M)"
+          echo "nombre=$nombre" >> "$GITHUB_OUTPUT"
+          # CUS-14 flujo alterno: si el respaldo falla se reintenta (3 intentos, 1 minuto entre cada uno)
+          intento=1
+          until pg_dump --dbname="$DATABASE_URL" --format=custom --file=respaldo.dump; do
+            if [ "$intento" -ge 3 ]; then echo "El respaldo falló tras 3 intentos" >&2; exit 1; fi
+            intento=$((intento + 1))
+            echo "Reintentando el respaldo (intento $intento de 3)"
+            sleep "${ESPERA_REINTENTO:-60}"
+          done
+          printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --symmetric --cipher-algo AES256 --passphrase-fd 0 --output "${nombre}.dump.gpg" respaldo.dump
+          rm -f respaldo.dump
+          echo "bytes=$(stat -c %s "${nombre}.dump.gpg")" >> "$GITHUB_OUTPUT"
+
+      - name: Subir archivo cifrado
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.respaldo.outputs.nombre }}
+          path: ${{ steps.respaldo.outputs.nombre }}.dump.gpg
+          if-no-files-found: error
+          retention-days: 7
+
+      # psql solo sustituye :'variable' en lo que lee por la entrada estándar, no en -c
+      - name: Registrar éxito
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          NOMBRE: ${{ steps.respaldo.outputs.nombre }}.dump.gpg
+          BYTES: ${{ steps.respaldo.outputs.bytes }}
+        run: |
+          set -euo pipefail
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -v nombre="$NOMBRE" -v bytes="$BYTES" <<'SQL'
+          INSERT INTO registro_respaldo (tipo, resultado, tamano_bytes, archivo, detalle)
+          VALUES ('DIARIO', 'EXITO', :'bytes', :'nombre', 'Respaldo cifrado guardado como artefacto (7 días)');
+          SQL
+
+      - name: Registrar fallo
+        if: failure()
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PASO: ${{ steps.respaldo.outcome }}
+        run: |
+          detalle="El flujo de respaldo falló (creación del respaldo, con hasta 3 intentos: ${PASO:-sin ejecutar}). Revise el registro en GitHub Actions."
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -v detalle="$detalle" <<'SQL'
+          INSERT INTO registro_respaldo (tipo, resultado, detalle) VALUES ('DIARIO', 'FALLO', :'detalle');
+          SQL

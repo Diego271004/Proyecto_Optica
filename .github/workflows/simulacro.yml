@@ -1,0 +1,90 @@
+name: Simulacro trimestral de restauración
+
+# Primer día de enero, abril, julio y octubre a las 10:00 UTC (05:00 en Lima) (HU-19, RNF-20)
+on:
+  schedule:
+    - cron: '0 10 1 1,4,7,10 *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  simulacro:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Instalar PostgreSQL 16
+        run: |
+          set -euo pipefail
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-16
+
+      - name: Buscar el último respaldo correcto
+        id: run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          run_id="$(gh run list --repo "$REPO" --workflow respaldo.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')"
+          test -n "$run_id" && test "$run_id" != null
+          echo "id=$run_id" >> "$GITHUB_OUTPUT"
+
+      - name: Descargar el respaldo cifrado
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ steps.run.outputs.id }}
+        run: gh run download "$RUN_ID" --repo "$REPO" --dir respaldo
+
+      - name: Descifrar
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          archivo="$(find respaldo -type f -name '*.dump.gpg' -print -quit)"
+          test -n "$archivo"
+          printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --decrypt --passphrase-fd 0 --output respaldo.dump "$archivo"
+
+      - name: Restaurar en la base del simulacro
+        env:
+          SIMULACRO_DATABASE_URL: ${{ secrets.SIMULACRO_DATABASE_URL }}
+        run: pg_restore --dbname="$SIMULACRO_DATABASE_URL" --clean --if-exists --no-owner --no-acl --exit-on-error respaldo.dump
+
+      # Integridad: todas las tablas de la base actual existen en la restauración y las principales tienen datos.
+      # La base actual sigue recibiendo datos después del respaldo, por eso se informan ambas cifras.
+      - name: Comparar tablas y registrar el resultado
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SIMULACRO_DATABASE_URL: ${{ secrets.SIMULACRO_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          conteo="SELECT tablename || '=' || (xpath('/row/c/text()', query_to_xml(format('SELECT count(*) AS c FROM public.%I', tablename), false, true, '')))[1]::text FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -Atc "$conteo" > actual.txt
+          psql "$SIMULACRO_DATABASE_URL" -v ON_ERROR_STOP=1 -Atc "$conteo" > restaurado.txt
+          faltan="$(join -t= -v1 <(sort actual.txt) <(sort restaurado.txt) | cut -d= -f1 | tr '\n' ' ')"
+          test -z "$faltan" || { echo "Faltan tablas en la restauración: $faltan" >&2; exit 1; }
+          for tabla in venta cliente pago usuario producto; do
+            sim="$(grep "^${tabla}=" restaurado.txt | cut -d= -f2)"
+            test "${sim:-0}" -gt 0 || { echo "La tabla $tabla quedó vacía en la restauración" >&2; exit 1; }
+          done
+          tablas="$(wc -l < restaurado.txt | tr -d ' ')"
+          principales="$(for t in venta cliente pago usuario producto; do printf '%s %s/%s; ' "$t" "$(grep "^${t}=" restaurado.txt | cut -d= -f2)" "$(grep "^${t}=" actual.txt | cut -d= -f2)"; done)"
+          detalle="Restauración correcta: ${tablas} tablas restauradas, ninguna falta. Filas restauradas/actuales: ${principales%; }"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -v detalle="$detalle" <<'SQL'
+          INSERT INTO registro_respaldo (tipo, resultado, detalle) VALUES ('SIMULACRO', 'EXITO', :'detalle');
+          SQL
+
+      - name: Registrar fallo
+        if: failure()
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          detalle="El simulacro de restauración falló. Revise el registro en GitHub Actions."
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -v detalle="$detalle" <<'SQL'
+          INSERT INTO registro_respaldo (tipo, resultado, detalle) VALUES ('SIMULACRO', 'FALLO', :'detalle');
+          SQL

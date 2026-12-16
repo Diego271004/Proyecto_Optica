@@ -1,0 +1,19 @@
+**/bin/
+**/obj/
+*.user
+**/*.user
+# La configuración local lleva la cadena de conexión de desarrollo: en producción todo llega por variables de entorno
+appsettings*.json
+**/appsettings*.json
+.env
+**/.env
+*.env
+**/*.env
+*secret*
+**/*secret*
+*credential*
+**/*credential*
+*.pem
+**/*.pem
+*.key
+**/*.key

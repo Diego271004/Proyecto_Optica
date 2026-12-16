@@ -1,0 +1,21 @@
+# Compilados y dependencias
+bin/
+obj/
+node_modules/
+dist/
+.vs/
+*.user
+*.log
+__pycache__/
+
+# Configuración local con contraseñas: en Render todo llega por variables de entorno
+appsettings*.json
+.env
+.env.*
+*.pem
+*.key
+*.dump
+*.gpg
+
+# Copias de entregables: no forman parte del despliegue
+documentos/
